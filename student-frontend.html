@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Management</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 800px; margin: 0 auto; }
+
+    .header { margin-bottom: 1.5rem; }
+    .header h1 { font-size: 22px; font-weight: 600; }
+    .header p { font-size: 14px; color: #666; margin-top: 4px; }
+    code { font-family: monospace; font-size: 12px; background: #eee; padding: 2px 6px; border-radius: 4px; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 1px solid #e0e0e0; }
+    .tab { padding: 8px 16px; font-size: 14px; font-weight: 400; color: #666; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+    .tab:hover { color: #1a1a1a; }
+    .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 600; }
+
+    .card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 13px; color: #555; font-weight: 500; }
+    input { width: 100%; padding: 8px 10px; font-size: 14px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; transition: border-color 0.15s; }
+    input:focus { border-color: #888; }
+
+    .btn { padding: 8px 16px; font-size: 14px; border-radius: 8px; border: 1px solid #ddd; background: transparent; color: #1a1a1a; cursor: pointer; transition: background 0.15s; }
+    .btn:hover { background: #f5f5f3; }
+    .btn.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .btn.primary:hover { opacity: 0.85; }
+    .btn.danger { color: #A32D2D; border-color: #F7C1C1; }
+    .btn.danger:hover { background: #FCEBEB; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+
+    .toast { position: fixed; top: 16px; right: 16px; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; z-index: 999; display: none; border: 1px solid; }
+    .toast.success { background: #EAF3DE; color: #27500A; border-color: #C0DD97; }
+    .toast.error { background: #FCEBEB; color: #791F1F; border-color: #F7C1C1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 600; color: #666; border-bottom: 1px solid #e8e8e8; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #1a1a1a; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #E6F1FB; color: #0C447C; }
+    .empty { text-align: center; padding: 2rem; color: #aaa; font-size: 14px; }
+    .loading { text-align: center; padding: 2rem; color: #888; font-size: 14px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .section-header h2 { font-size: 16px; font-weight: 600; }
+    .actions { display: flex; gap: 6px; }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; border: 1px solid #e8e8e8; padding: 1.5rem; width: 420px; max-width: 90vw; }
+    .modal h2 { font-size: 16px; font-weight: 600; margin-bottom: 1rem; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Student Management</h1>
+    <p>Connected to <code>localhost:8080</code></p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('list')">All Students</button>
+    <button class="tab" onclick="showTab('add')">Add Student</button>
+  </div>
+
+  <div id="tab-list">
+    <div class="card">
+      <div class="section-header">
+        <h2>Students <span id="count" style="font-weight:400; color:#888; font-size:14px;"></span></h2>
+        <button class="btn sm" onclick="loadStudents()">Refresh</button>
+      </div>
+      <div id="table-container">
+        <div class="loading">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-add" style="display:none;">
+    <div class="card">
+      <h2 style="font-size:16px; font-weight:600; margin-bottom:1rem;">New Student</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="add-name" placeholder="e.g. Alice Johnson" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="add-email" placeholder="e.g. alice@example.com" />
+        </div>
+        <div class="form-group full">
+          <label>Course</label>
+          <input type="text" id="add-course" placeholder="e.g. Computer Science" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="showTab('list')">Cancel</button>
+        <button class="btn primary" onclick="createStudent()">Create Student</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2>Edit Student</h2>
+    <input type="hidden" id="edit-id" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="edit-name" />
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="edit-email" />
+      </div>
+      <div class="form-group full">
+        <label>Course</label>
+        <input type="text" id="edit-course" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="updateStudent()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const BASE = 'http://localhost:8080';
+
+  function showTab(tab) {
+    document.getElementById('tab-list').style.display = tab === 'list' ? 'block' : 'none';
+    document.getElementById('tab-add').style.display = tab === 'add' ? 'block' : 'none';
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0 && tab === 'list') || (i === 1 && tab === 'add'));
+    });
+    if (tab === 'list') loadStudents();
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+  }
+
+  async function loadStudents() {
+    const container = document.getElementById('table-container');
+    container.innerHTML = '<div class="loading">Loading students...</div>';
+    try {
+      const res = await fetch(BASE + '/students');
+      const data = await res.json();
+      document.getElementById('count').textContent = '(' + data.length + ')';
+      if (data.length === 0) {
+        container.innerHTML = '<div class="empty">No students yet. Add one to get started.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Email</th><th>Course</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.map(s => `
+              <tr>
+                <td style="color:#aaa; font-size:12px;">#${s.id}</td>
+                <td style="font-weight:500;">${s.name}</td>
+                <td style="color:#666;">${s.email}</td>
+                <td><span class="badge">${s.course}</span></td>
+                <td>
+                  <div class="actions">
+                    <button class="btn sm" onclick='openEdit(${JSON.stringify(s)})'>Edit</button>
+                    <button class="btn sm danger" onclick="deleteStudent(${s.id}, '${s.name}')">Delete</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } catch (e) {
+      container.innerHTML = '<div class="empty" style="color:#A32D2D;">Could not connect to server. Make sure the Spring Boot app is running on port 8080.</div>';
+    }
+  }
+
+  async function createStudent() {
+    const name = document.getElementById('add-name').value.trim();
+    const email = document.getElementById('add-email').value.trim();
+    const course = document.getElementById('add-course').value.trim();
+    if (!name || !email || !course) { showToast('Please fill in all fields.', 'error'); return; }
+    try {
+      const res = await fetch(BASE + '/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, course })
+      });
+      if (res.ok) {
+        showToast('Student created successfully!', 'success');
+        document.getElementById('add-name').value = '';
+        document.getElementById('add-email').value = '';
+        document.getElementById('add-course').value = '';
+        showTab('list');
+      } else {
+        showToast('Failed to create student.', 'error');
+      }
+    } catch (e) { showToast('Could not connect to server.', 'error'); }
+  }
+
+  function openEdit(student) {
+    document.getElementById('edit-id').value = student.id;
+    document.getElementById('edit-name').value = student.name;
+    document.getElementById('edit-email').value = student.email;
+    document.getElementById('edit-course').value = student.course;
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('edit-modal').classList.remove('open');
+  }
+
+  async function updateStudent() {
+    const id = document.getElementById('edit-id').value;
+    const name = document.getElementById('edit-name').value.trim();
+    const email = document.getElementById('edit-email').value.trim();
+    const course = document.getElementById('edit-course').value.trim();
+    if (!name || !email || !course) { showToast('Please fill in all fields.', 'error'); return; }
+    try {
+      const res = await fetch(BASE + '/students/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, course })
+      });
+      if (res.ok) {
+        showToast('Student updated!', 'success');
+        closeModal();
+        loadStudents();
+      } else { showToast('Failed to update student.', 'error'); }
+    } catch (e) { showToast('Could not connect to server.', 'error'); }
+  }
+
+  async function deleteStudent(id, name) {
+    if (!confirm('Delete ' + name + '?')) return;
+    try {
+      const res = await fetch(BASE + '/students/' + id, { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Student deleted.', 'success');
+        loadStudents();
+      } else { showToast('Failed to delete.', 'error'); }
+    } catch (e) { showToast('Could not connect to server.', 'error'); }
+  }
+
+  loadStudents();
+</script>
+</body>
+</html>
